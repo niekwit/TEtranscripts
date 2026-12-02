@@ -60,6 +60,8 @@ def prepare_parser():
     parser.add_argument('--outdir', metavar='directory', dest='outdir', nargs='?', default = 'NULL', help='Directory for output files. DEFAULT: current directory')
     parser.add_argument('--sortByPos', dest='sortByPos', action="store_true",
                         help='Alignment file is sorted by chromosome position.')
+    parser.add_argument('--threads', metavar='threads', dest='threads', type=int, default=1,
+                        help='Number of threads for sorting the BAM file by read name (only used with --sortByPos). DEFAULT: 1')
     parser.add_argument('-i', '--iteration', metavar='iteration', dest='numItr', type=int, default=100,
                         help='number of iteration to run the optimization. DEFAULT: 100')
     parser.add_argument('--maxL', metavar='maxL', dest='maxL', type=int, default=500,
@@ -83,7 +85,7 @@ class UnknownChrom(Exception):
     pass
 
 
-def count_reads(filename, format, geneIdx, teIdx, stranded, te_mode, sortByPos, numItr, fragLength, maxL):
+def count_reads(filename, format, geneIdx, teIdx, stranded, te_mode, sortByPos, numItr, fragLength, maxL, threads=1):
     cnt_tbl = {}
     libsize = []
     # check input files exist or not
@@ -92,7 +94,7 @@ def count_reads(filename, format, geneIdx, teIdx, stranded, te_mode, sortByPos, 
         sys.exit(1)
     try:
         (gene_counts, te_instance_counts) = count_transcript_abundance(filename, format, geneIdx, teIdx, stranded,
-                                                                       te_mode, sortByPos, numItr, fragLength, maxL)
+                                                                       te_mode, sortByPos, numItr, fragLength, maxL, threads)
         # summarize on elements
         te_ele_counts = teIdx.groupByEle(te_instance_counts)
         # save gene counts and TE counts into count table
@@ -187,7 +189,7 @@ def ovp_annotation(references, multi_reads, geneIdx, teIdx, stranded, fileformat
     return (annot_gene, annot_TE)
 
 
-def readInAlignment(filename, fileformat, sortByPos):
+def readInAlignment(filename, fileformat, sortByPos, threads=1):
     try:
         if fileformat == "BAM":
             if not sortByPos:
@@ -200,7 +202,11 @@ def readInAlignment(filename, fileformat, sortByPos):
                 cur_time = time.time()
                 bam_tmpfile = '.' + str(cur_time)
                 # pysam.sort("-n", filename, bam_tmpfile)  # For pysam v0.8.0 or earlier
-                pysam.sort("-n","-T",bam_tmpfile,"-o",bam_tmpfile+".bam",filename)
+                sort_args = ["-n", "-T", bam_tmpfile, "-o", bam_tmpfile + ".bam"]
+                if threads > 1:
+                    sort_args += ["-@", str(threads)]
+                sort_args.append(filename)
+                pysam.sort(*sort_args)
                 # For pysam v0.9.0+ and using htlibs/samtools 1.3+
                 samfile = pysam.AlignmentFile(bam_tmpfile + ".bam", 'r')
                 if len(samfile.header) == 0:
@@ -220,9 +226,9 @@ def readInAlignment(filename, fileformat, sortByPos):
 
 
 def count_transcript_abundance(filename, fileformat, geneIdx, teIdx, stranded, te_mode,
-                               sortByPos, numItr, fragLength, maxL):
+                               sortByPos, numItr, fragLength, maxL, threads=1):
     # read in BAM/SAM file
-    samfile = readInAlignment(filename, fileformat, sortByPos)
+    samfile = readInAlignment(filename, fileformat, sortByPos, threads)
 
     references = samfile.references
 
@@ -616,7 +622,7 @@ def main():
     info("\nReading sample file ... \n")
 
     tbl = count_reads(args.bam, args.fileformat, geneIdx, teIdx, args.stranded, args.te_mode, args.sortByPos,
-                      args.numItr, args.fragLength, args.maxL)
+                      args.numItr, args.fragLength, args.maxL, args.threads)
     info("Finished processing sample file")
 
     if args.outdir != "NULL" :

@@ -50,10 +50,17 @@ class Node:
         return  self.parent and self.parent.right == self
 
     def getStart(self):
-        bin_startID = self.__start//TEindex_BINSIZE
-        if self.__start == bin_startID * TEindex_BINSIZE:
-            bin_startID -= 1
-        return bin_startID
+        # The bin ID never changes, so compute it once and reuse it. This is
+        # called ~18 times per TE lookup in lookup_r(). Nodes loaded from TE
+        # indexes pickled by older versions don't have the cached value yet.
+        try:
+            return self.__bin_start
+        except AttributeError:
+            bin_startID = self.__start//TEindex_BINSIZE
+            if self.__start == bin_startID * TEindex_BINSIZE:
+                bin_startID -= 1
+            self.__bin_start = bin_startID
+            return bin_startID
 
     def getEnd(self):
         bin_endID = self.__end//TEindex_BINSIZE

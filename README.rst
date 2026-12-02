@@ -231,6 +231,8 @@ Usage
                             (e.g. Illumina TruSeq stranded)
                             DEFAULT: no.
       --sortByPos           Input file is sorted by chromosome position.
+      --threads [number]    Number of threads for sorting the BAM file by read
+                            name (only used with --sortByPos). DEFAULT: 1
       --project [name]      Prefix used for output files (e.g. project name)
                             DEFAULT: TEcount_out
       --outdir [directory]  Directory for output files.

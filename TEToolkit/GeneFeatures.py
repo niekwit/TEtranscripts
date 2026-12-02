@@ -104,6 +104,7 @@ class GeneFeatures:
         gff = GFF_Reader(gff_filename,id_attribute)  # (id, seqname, strand, int(start), int(end), feature)
         i = 0
         counts = 0
+        seen = set()  # fast membership check; self.features keeps the order
         try:
             for f in gff:
                 if f[0] is None :
@@ -131,7 +132,8 @@ class GeneFeatures:
                         temp_minus[f[1]][f[0]] = [(f[3],f[4])]
 
                     #save gene id
-                    if f[0] not in self.features :
+                    if f[0] not in seen :
+                        seen.add(f[0])
                         self.features.append(f[0])
 
                     i += 1
