@@ -205,7 +205,8 @@ def readInAlignment(filename, fileformat, sortByPos, threads=1):
                 sort_args = ["-n", "-T", bam_tmpfile, "-o", bam_tmpfile + ".bam"]
                 if threads > 1:
                     sort_args += ["-@", str(threads)]
-                pysam.sort(*sort_args, filename)
+                sort_args.append(filename)
+                pysam.sort(*sort_args)
                 # For pysam v0.9.0+ and using htlibs/samtools 1.3+
                 samfile = pysam.AlignmentFile(bam_tmpfile + ".bam", 'r')
                 if len(samfile.header) == 0:
