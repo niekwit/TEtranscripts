@@ -423,6 +423,9 @@ def read_opts3(parser):
     if args.maxL < 0 :
         logging.error("the maximum fragment length cannot be negative. \n")
         sys.exit(1)
+    if args.threads < 1 :
+        logging.error("the number of threads must be at least 1. \n")
+        sys.exit(1)
 
     # Level of logging for tool
     logging.basicConfig(level=(4 - args.verbose) * 10,
